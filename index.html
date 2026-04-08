@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Квест на день рождения — выбор роли</title>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(135deg, #e7f0ed 0%, #d4e3df 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        /* Экран выбора роли */
+        .role-screen {
+            background: rgba(255, 254, 250, 0.95);
+            backdrop-filter: blur(4px);
+            border-radius: 64px;
+            padding: 40px 30px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            border: 1px solid #cde0d7;
+        }
+        .role-screen h2 {
+            font-size: 2rem;
+            color: #2e7a66;
+            margin-bottom: 30px;
+        }
+        .role-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .role-btn {
+            background: #bfddd2;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 60px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #2c5a4b;
+        }
+        .role-btn:active {
+            transform: scale(0.96);
+        }
+        /* Основной интерфейс */
+        .main-interface {
+            display: none;
+            max-width: 720px;
+            margin: 0 auto;
+            background: rgba(255, 254, 250, 0.92);
+            backdrop-filter: blur(2px);
+            border-radius: 48px;
+            box-shadow: 0 20px 40px rgba(0, 20, 15, 0.1);
+            padding: 24px 24px 32px;
+            border: 1px solid rgba(210, 226, 215, 0.7);
+            width: 100%;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #cbdcd3;
+        }
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 300;
+            color: #2e7a66;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header h1:before { content: "🎂"; font-size: 2rem; }
+        .header h1:after { content: "🎁"; font-size: 1.8rem; }
+        .role-switch {
+            text-align: right;
+            margin-bottom: 15px;
+        }
+        .switch-role-btn {
+            background: #e2efea;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .token-bar {
+            background: #f0f7f4;
+            border-radius: 60px;
+            padding: 8px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .token-count { font-weight: bold; color: #2e7a66; font-size: 1.2rem; }
+        .small-btn {
+            background: #e2efea;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+        }
+        .tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 28px;
+            background: #eef4f1;
+            border-radius: 80px;
+            padding: 6px;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border-radius: 50px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #3f6b5c;
+        }
+        .tab.active {
+            background: white;
+            color: #2b7a64;
+            font-weight: 600;
+        }
+        .quest-card {
+            background: #ffffffd9;
+            border-radius: 40px;
+            padding: 28px 24px;
+            margin-bottom: 24px;
+            border: 1px solid #cde0d7;
+        }
+        .badge {
+            background: #e0f0ea;
+            display: inline-block;
+            padding: 5px 18px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            margin-bottom: 16px;
+        }
+        .task-title {
+            font-size: 1.6rem;
+            margin-bottom: 12px;
+            color: #2e5b4e;
+            border-left: 4px solid #7fb2a0;
+            padding-left: 18px;
+        }
+        .riddle-text {
+            background: #fafef9;
+            padding: 20px;
+            border-radius: 32px;
+            font-family: monospace;
+            margin: 16px 0;
+            border: 1px solid #cee2d9;
+        }
+        .answer-area {
+            display: flex;
+            gap: 12px;
+            margin: 20px 0 12px;
+            flex-wrap: wrap;
+        }
+        .answer-area input {
+            flex: 2;
+            padding: 14px 20px;
+            border-radius: 60px;
+            border: 1px solid #bfd9cf;
+        }
+        .answer-area button {
+            background: #bfddd2;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 60px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .feedback { font-size: 0.85rem; margin: 12px 0; }
+        .correct { color: #2c7a5e; background: #e1f5ee; padding: 6px 16px; border-radius: 40px; display: inline-block; }
+        .wrong { color: #bc6f5a; background: #ffe6e0; padding: 6px 16px; border-radius: 40px; display: inline-block; }
+        .nav-buttons { display: flex; gap: 15px; margin: 20px 0; }
+        .nav-btn {
+            flex: 1;
+            background: #e2efea;
+            border: none;
+            padding: 14px;
+            border-radius: 60px;
+            cursor: pointer;
+        }
+        .nav-btn:disabled { opacity: 0.5; }
+        .progress-bar {
+            background: #ddebe5;
+            border-radius: 30px;
+            height: 10px;
+            margin: 12px 0;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #7fb2a0;
+            border-radius: 30px;
+            transition: width 0.3s;
+        }
+        .progress-text { text-align: right; font-size: 0.7rem; }
+        .action-btn {
+            background: #e2efea;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 40px;
+            margin: 5px;
+            cursor: pointer;
+        }
+        .dev-panel {
+            background: #f6fef9;
+            border-radius: 48px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid #cbe2d8;
+            display: none;
+        }
+        .dev-panel.show { display: block; }
+        .dev-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .dev-row label { width: 150px; }
+        input[type="color"] { width: 50px; height: 40px; border-radius: 20px; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .modal-card {
+            background: white;
+            max-width: 600px;
+            margin: 40px auto;
+            border-radius: 56px;
+            padding: 28px;
+            position: relative;
+        }
+        .close {
+            position: absolute;
+            top: 16px;
+            right: 24px;
+            font-size: 28px;
+            cursor: pointer;
+        }
+        .qr-print-item {
+            background: #fcfef7;
+            padding: 16px;
+            border-radius: 32px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .editor-group { margin-bottom: 20px; border-bottom: 1px solid #cde0d7; }
+        .editor-item {
+            background: #fafef9;
+            border-radius: 32px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .editor-item input, .editor-item textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 28px;
+            border: 1px solid #bfd9cf;
+        }
+        footer { text-align: center; font-size: 0.7rem; margin-top: 20px; }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Экран выбора роли -->
+<div id="roleScreen" class="role-screen">
+    <h2>🎭 Выберите роль</h2>
+    <div class="role-buttons">
+        <button id="choosePlayerBtn" class="role-btn">🎮 Игрок</button>
+        <button id="chooseOrganizerBtn" class="role-btn">🔧 Организатор</button>
+    </div>
+</div>
+
+<!-- Основной интерфейс -->
+<div id="mainInterface" class="main-interface">
+    <div class="role-switch">
+        <button id="changeRoleBtn" class="switch-role-btn">🔄 Сменить роль</button>
+    </div>
+    <div class="header">
+        <h1>КВЕСТ НА ДЕНЬ РОЖДЕНИЯ</h1>
+        <p>расшифруй тайны, найди QR-ключи, открой финал</p>
+    </div>
+
+    <div class="token-bar">
+        <span class="token-count">🐚 Токенов: <span id="tokenAmount">0</span></span>
+        <div class="token-buttons">
+            <button class="small-btn" id="riddleForTokenBtn">🧩 Загадка для токена</button>
+            <button class="small-btn" id="buyHintBtn">💡 Купить подсказку (1 токен)</button>
+        </div>
+    </div>
+
+    <div class="tabs" id="tabs">
+        <button class="tab active" data-part="0">Часть 1</button>
+        <button class="tab" data-part="1">Часть 2</button>
+        <button class="tab" data-part="2">Часть 3</button>
+    </div>
+
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText"></div>
+
+    <div id="questCard" class="quest-card"></div>
+
+    <div class="nav-buttons">
+        <button class="nav-btn" id="prevBtn">◀ Назад</button>
+        <button class="nav-btn" id="nextBtn">Вперёд ▶</button>
+    </div>
+
+    <!-- Группа кнопок организатора (скрыта по умолчанию) -->
+    <div id="orgButtons" class="button-group">
+        <button class="action-btn" id="resetProgressBtn">⟳ Сбросить прогресс</button>
+        <button class="action-btn" id="editTasksBtn">✎ Редактировать задания</button>
+        <button class="action-btn" id="devModeBtn">🛠 Режим разработчика</button>
+        <button class="action-btn" id="handbookBtn">📖 Справочник</button>
+        <button class="action-btn" id="printQrBtn">🖨 QR-коды</button>
+        <button class="action-btn" id="startScannerBtn">📷 Сканер QR</button>
+        <button class="action-btn" id="exportSettingsBtn">📤 Экспорт настроек</button>
+    </div>
+
+    <!-- Группа кнопок игрока -->
+    <div id="playerButtons" class="button-group">
+        <button class="action-btn" id="handbookBtnPlayer">📖 Справочник</button>
+        <button class="action-btn" id="startScannerBtnPlayer">📷 Сканер QR</button>
+        <button class="action-btn" id="importSettingsBtnPlayer">📂 Импорт настроек</button>
+    </div>
+
+    <div id="devPanel" class="dev-panel">
+        <h3>🎨 Панель разработчика</h3>
+        <div class="dev-row"><label>Фон карточки:</label><input type="color" id="cardBg" value="#ffffffd9"></div>
+        <div class="dev-row"><label>Цвет заголовка:</label><input type="color" id="titleColor" value="#2e5b4e"></div>
+        <div class="dev-row"><label>Цвет шифра:</label><input type="color" id="riddleColor" value="#2b5446"></div>
+        <div class="dev-row"><label>Фон шифра:</label><input type="color" id="riddleBg" value="#fafef9"></div>
+        <div class="dev-row"><label>Цвет кнопок:</label><input type="color" id="btnColor" value="#bfddd2"></div>
+        <button class="action-btn" id="applyStyleBtn">Применить</button>
+        <hr>
+        <button class="action-btn" id="showAnswersBtn">📜 Показать все ответы</button>
+        <button class="action-btn" id="addTokensDevBtn">➕ Добавить 10 токенов</button>
+        <button class="action-btn" id="resetTokensDevBtn">🔄 Сбросить токены</button>
+    </div>
+    <footer>За решённые загадки даются токены. За токен — подсказка.</footer>
+</div>
+
+<!-- Модальные окна (справочник, печать, загадка, подсказка, ответы, редактор) -->
+<div id="handbookModal" class="modal"><div class="modal-card"><span class="close closeHandbook">&times;</span>
+    <h3>📖 Справочник</h3>
+    <p><b>Алфавит А=1...Я=33</b><br>А1 Б2 В3 Г4 Д5 Е6 Ё7 Ж8 З9 И10 Й11 К12 Л13 М14 Н15 О16 П17 Р18 С19 Т20 У21 Ф22 Х23 Ц24 Ч25 Ш26 Щ27 Ъ28 Ы29 Ь30 Э31 Ю32 Я33</p>
+    <p><b>Двоичный ASCII:</b> 01100001=a ...</p>
+    <p><b>Цезарь:</b> сдвиг на N, расшифровка сдвигом назад.</p>
+    <p><b>Виженер:</b> (шифр - ключ) mod 33.</p>
+    <p><b>Атбаш:</b> А↔Я, Б↔Ю...</p>
+</div></div>
+
+<div id="printModal" class="modal"><div class="modal-card"><span class="close closePrint">&times;</span>
+    <h3 style="text-align:center;">QR-коды для печати</h3>
+    <div id="qrPrintContainer"></div>
+</div></div>
+
+<div id="riddleModal" class="modal"><div class="modal-card"><span class="close closeRiddle">&times;</span>
+    <h3>🧩 Получи токен</h3>
+    <p id="riddleQuestion"></p>
+    <input type="text" id="riddleAnswerInput" placeholder="Ответ" style="width:100%; padding:10px; border-radius:40px; margin:15px 0;">
+    <button id="submitRiddleBtn" class="action-btn">Проверить</button>
+    <div id="riddleFeedback"></div>
+</div></div>
+
+<div id="hintModal" class="modal"><div class="modal-card"><span class="close closeHint">&times;</span>
+    <h3>💡 Подсказка</h3>
+    <div id="hintText" style="background:#fff1d6; padding:12px; border-radius:28px;"></div>
+    <button id="confirmBuyHintBtn" class="action-btn" style="margin-top:15px;">Купить за 1 токен</button>
+</div></div>
+
+<div id="answersModal" class="modal"><div class="modal-card"><span class="close closeAnswers">&times;</span>
+    <h3>📋 Ответы на задания</h3>
+    <div id="answersList"></div>
+</div></div>
+
+<div id="editorModal" class="modal"><div class="modal-card"><span class="close closeEditor">&times;</span>
+    <h3>✎ Редактор заданий</h3>
+    <div id="editorContainer"></div>
+    <button id="saveEditorBtn" class="action-btn" style="margin-top:20px;">💾 Сохранить</button>
+</div></div>
+
+<div id="congratsModal" class="modal"><div class="modal-card" style="text-align:center;">
+    <span class="close closeCongrats">&times;</span>
+    <div style="font-size:2rem;">🎉 С днём рождения! 🎉</div>
+    <div class="cake" style="font-size:3rem;">🎂</div>
+    <audio id="birthdayAudio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" preload="auto"></audio>
+    <button id="playMusicBtn" class="action-btn">🔊 Музыка</button>
+    <button id="closeCongratsBtn" class="action-btn">Закрыть</button>
+</div></div>
+
+<script>
+    // ---------------------- ДАННЫЕ --------------------------
+    const DEFAULT_TASKS = {
+        0: [
+            { title: "Загадка лагуны 1", riddle: "Числовой код: 26 1 18 10 12 (А=1, Б=2...)", answer: "шарик", hint: "Это число означает буквы: 26=Щ, 1=А, 18=Р, 10=И, 12=К — но ответ не ЩАРИК, а похожее слово." },
+            { title: "Загадка лагуны 2", riddle: "Анаграмма: 'ЛАДОКВА'", answer: "кладовка", hint: "Переставь буквы, чтобы получилось место для хранения вещей." },
+            { title: "Загадка лагуны 3", riddle: "Цезарь (сдвиг +3): 'Фспсосйьсрп' → расшифруй", answer: "холодильник", hint: "Сдвинь каждую букву на 3 назад по алфавиту." },
+            { title: "Загадка лагуны 4", riddle: "Числовой код: 5 10 3 1 15 (А=1...)", answer: "диван", hint: "Преврати числа в буквы." },
+            { title: "Загадка лагуны 5", riddle: "Перевёртыш: 'анитраж'", answer: "картина", hint: "Прочитай слово задом наперёд и добавь букву." }
+        ],
+        1: [
+            { title: "Загадка рифа 1", riddle: "Атбаш (А↔Я, Б↔Ю...): 'ьглрнср'", answer: "тапочки", hint: "Каждая буква заменяется на противоположную в алфавите." },
+            { title: "Загадка рифа 2", riddle: "Акростих: Полка, Ручка, Игла, Холст, Веник, Абажур, Тряпка, Кран, Апельсин", answer: "прихватка", hint: "Возьми первые буквы каждого слова." },
+            { title: "Загадка рифа 3", riddle: "Бинарный: 01110110 01100001 01101110 01101110 01100001", answer: "ванна", hint: "Переведи двоичный код в латинские буквы, получится английское слово." },
+            { title: "Загадка рифа 4", riddle: "Числовой код: 19 12 1 22 (А=1...)", answer: "шкаф", hint: "Числа → буквы." },
+            { title: "Загадка рифа 5", riddle: "Виженер, ключ 'ДР': 'ЦХПХЁЩЛЯФ' → расшифруй", answer: "телевизор", hint: "Используй шифр Виженера с ключом ДР." }
+        ],
+        2: [
+            { title: "Загадка острова 1", riddle: "Палиндром: 'АПИАЛ' → прочитай наоборот", answer: "пиала", hint: "Наоборот получится ЛАИПА, переставь буквы." },
+            { title: "Загадка острова 2", riddle: "Имя задом наперёд: 'ЫНЯТУК'", answer: "катюня", hint: "Читай справа налево." },
+            { title: "Загадка острова 3", riddle: "Ребус: 'КО' + 'ВР' + 'ИК' (убери первую букву каждого)", answer: "коврик", hint: "Убери первые буквы, получишь О + Р + К = ОРК? Нет, подумай о слове 'коврик'." },
+            { title: "Загадка острова 4", riddle: "Числовой код: 2 1 13 12 16 15 (А=1...)", answer: "балкон", hint: "Числа → буквы." },
+            { title: "Загадка острова 5", riddle: "Анаграмма: 'РЕДВЬ' + 'Я'", answer: "дверь", hint: "Лишняя буква Я, остальное переставь." }
+        ]
+    };
+    const TOKEN_RIDDLES = [
+        { question: "Что можно разбить, но никогда не собрать? (Ответ одним словом)", answer: "яйцо" },
+        { question: "Что не имеет начала и конца, но является началом всего? (Ответ: буква)", answer: "буква" },
+        { question: "Что принадлежит тебе, но другие пользуются этим чаще? (Ответ: имя)", answer: "имя" },
+        { question: "Что можно увидеть с закрытыми глазами? (Ответ: сон)", answer: "сон" },
+        { question: "Что становится больше, если его поставить вверх ногами? (Ответ: число 6)", answer: "6" },
+        { question: "Какой месяц в году самый короткий? (Ответ: май)", answer: "май" },
+        { question: "Что можно приготовить, но нельзя съесть? (Ответ: урок)", answer: "урок" }
+    ];
+
+    let tasksData = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+    let progress = { 0: 1, 1: 1, 2: 1 };
+    let answerStatus = {};
+    let scannedForTask = {};
+    let tokens = 0;
+    let currentRiddleIndex = 0;
+    let styleVars = { cardBg: "#ffffffd9", titleColor: "#2e5b4e", riddleColor: "#2b5446", riddleBg: "#fafef9", btnColor: "#bfddd2" };
+    let currentPart = 0, currentTask = 0;
+    let devMode = false;
+    let html5QrScanner = null;
+    let isOrganizer = false;
+
+    // Сохранение/загрузка
+    function saveAll() {
+        localStorage.setItem("quest_all", JSON.stringify({ tasksData, progress, answerStatus, scannedForTask, tokens, currentRiddleIndex, styleVars }));
+    }
+    function loadAll() {
+        const data = localStorage.getItem("quest_all");
+        if (data) {
+            try {
+                const d = JSON.parse(data);
+                if (d.tasksData) tasksData = d.tasksData;
+                if (d.progress) progress = d.progress;
+                if (d.answerStatus) answerStatus = d.answerStatus;
+                if (d.scannedForTask) scannedForTask = d.scannedForTask;
+                if (d.tokens !== undefined) tokens = d.tokens;
+                if (d.currentRiddleIndex !== undefined) currentRiddleIndex = d.currentRiddleIndex;
+                if (d.styleVars) styleVars = d.styleVars;
+            } catch(e) {}
+        }
+        for (let i=0;i<3;i++) if(progress[i]<1) progress[i]=1;
+    }
+
+    // Экспорт/импорт
+    function exportSettings() {
+        const exportData = { tasks: tasksData, styleVars };
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "quest_settings.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        alert("Настройки экспортированы.");
+    }
+    function importSettings(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (imported.tasks) tasksData = imported.tasks;
+                if (imported.styleVars) styleVars = imported.styleVars;
+                saveAll();
+                applyStyles();
+                renderCurrentTask();
+                alert("Настройки импортированы!");
+            } catch(err) { alert("Ошибка файла"); }
+        };
+        reader.readAsText(file);
+    }
+
+    function applyStyles() {
+        const card = document.querySelector(".quest-card");
+        if(card) card.style.backgroundColor = styleVars.cardBg;
+        document.querySelectorAll(".task-title").forEach(el => el.style.color = styleVars.titleColor);
+        const riddleDiv = document.querySelector(".riddle-text");
+        if(riddleDiv) {
+            riddleDiv.style.color = styleVars.riddleColor;
+            riddleDiv.style.backgroundColor = styleVars.riddleBg;
+        }
+        document.querySelectorAll(".answer-area button, .nav-btn, .action-btn").forEach(btn => btn.style.backgroundColor = styleVars.btnColor);
+    }
+
+    function renderCurrentTask() {
+        const task = tasksData[currentPart][currentTask];
+        const isUnlocked = (currentTask < progress[currentPart]);
+        const cardDiv = document.getElementById("questCard");
+        if (!cardDiv) return;
+        let lockHtml = '';
+        if (!isUnlocked && !devMode) lockHtml = '<div class="feedback wrong">🔒 Задание заблокировано. Найдите и отсканируйте QR.</div>';
+        const feedbackKey = `${currentPart}_${currentTask}`;
+        let fbHtml = '';
+        if (answerStatus[feedbackKey] === true) fbHtml = '<div class="feedback correct">✔ Шифр разгадан! Теперь отсканируйте QR.</div>';
+        else if (answerStatus[feedbackKey] === false) fbHtml = '<div class="feedback wrong">✘ Неверно, попробуйте снова.</div>';
+        cardDiv.innerHTML = `
+            <div class="badge">Часть ${currentPart+1} · Задание ${currentTask+1}</div>
+            <div class="task-title">${escapeHtml(task.title)}</div>
+            <div class="riddle-text" id="riddleText">${escapeHtml(task.riddle)}</div>
+            <div class="answer-area">
+                <input type="text" id="answerInput" placeholder="Ваш ответ...">
+                <button id="checkBtn">Проверить</button>
+            </div>
+            <div id="fbArea">${fbHtml}</div>
+            ${lockHtml}
+        `;
+        const checkBtn = document.getElementById("checkBtn");
+        const ansInput = document.getElementById("answerInput");
+        if (checkBtn && ansInput) {
+            checkBtn.onclick = () => {
+                const userAns = ansInput.value.trim().toLowerCase();
+                if (userAns === task.answer.toLowerCase()) {
+                    answerStatus[feedbackKey] = true;
+                    document.getElementById("fbArea").innerHTML = '<div class="feedback correct">✔ Шифр разгадан! Теперь отсканируйте QR.</div>';
+                } else {
+                    answerStatus[feedbackKey] = false;
+                    document.getElementById("fbArea").innerHTML = '<div class="feedback wrong">✘ Неверно, попробуйте снова.</div>';
+                }
+                saveAll();
+            };
+            ansInput.onkeypress = (e) => { if(e.key === 'Enter') checkBtn.click(); };
+        }
+        applyStyles();
+        updateNavButtons();
+    }
+
+    function updateNavButtons() {
+        const prev = document.getElementById("prevBtn");
+        const next = document.getElementById("nextBtn");
+        prev.disabled = (currentTask === 0);
+        if (devMode) next.disabled = (currentTask === 4);
+        else next.disabled = (currentTask + 1 >= progress[currentPart]);
+    }
+    function updateProgress() {
+        const unlocked = progress[currentPart];
+        const percent = (unlocked / 5) * 100;
+        document.getElementById("progressFill").style.width = percent + "%";
+        document.getElementById("progressText").innerText = `Открыто: ${unlocked} из 5`;
+    }
+    function changeTask(delta) {
+        let newIdx = currentTask + delta;
+        if (newIdx < 0 || newIdx > 4) return;
+        if (devMode || newIdx < progress[currentPart]) {
+            currentTask = newIdx;
+            renderCurrentTask();
+        } else alert("Сначала отсканируйте QR.");
+    }
+    function setPart(part) {
+        currentPart = part;
+        currentTask = Math.min(progress[part]-1, 4);
+        if(currentTask<0) currentTask=0;
+        renderCurrentTask();
+        document.querySelectorAll(".tab").forEach((btn,idx)=>{
+            if(idx==currentPart) btn.classList.add("active");
+            else btn.classList.remove("active");
+        });
+        updateProgress();
+    }
+    function resetProgress() {
+        if(confirm("Сбросить прогресс части?")){
+            progress[currentPart] = 1;
+            for(let i=0;i<5;i++) {
+                delete scannedForTask[`${currentPart}_${i}`];
+                delete answerStatus[`${currentPart}_${i}`];
+            }
+            saveAll();
+            currentTask = 0;
+            renderCurrentTask();
+            updateProgress();
+        }
+    }
+
+    function tryUnlockWithAnyQR() {
+        const taskKey = `${currentPart}_${currentTask}`;
+        if (answerStatus[taskKey] !== true) { alert("Сначала разгадайте шифр!"); return; }
+        if (scannedForTask[taskKey]) { alert("QR уже использован."); return; }
+        if (currentTask === 4 && currentPart === 2) {
+            document.getElementById("congratsModal").style.display = "block";
+            scannedForTask[taskKey] = true;
+            saveAll();
+            return;
+        }
+        if (currentTask === 4) { alert("Перейдите к следующей части."); return; }
+        const nextTaskIdx = currentTask + 1;
+        if (progress[currentPart] === nextTaskIdx) {
+            progress[currentPart] = nextTaskIdx + 1;
+            scannedForTask[taskKey] = true;
+            saveAll();
+            renderCurrentTask();
+            updateProgress();
+            alert("✅ Следующее задание открыто!");
+        } else alert("Ошибка разблокировки.");
+    }
+
+    function startScanner() {
+        if (html5QrScanner) { alert("Сканер уже работает"); return; }
+        const scannerDiv = document.createElement("div");
+        scannerDiv.id = "qr-scanner";
+        scannerDiv.style.position = "fixed";
+        scannerDiv.style.bottom = "20px";
+        scannerDiv.style.left = "20px";
+        scannerDiv.style.right = "20px";
+        scannerDiv.style.backgroundColor = "white";
+        scannerDiv.style.borderRadius = "30px";
+        scannerDiv.style.padding = "15px";
+        scannerDiv.style.zIndex = "999";
+        scannerDiv.style.border = "1px solid #7fb2a0";
+        scannerDiv.innerHTML = `<div style="display:flex; justify-content:space-between;"><span>📷 Наведите камеру на QR</span><button id="closeScanner" style="background:#6fa392; color:white; border:none; border-radius:30px; padding:5px 15px;">Закрыть</button></div><div id="qr-reader" style="width:100%; margin-top:10px;"></div>`;
+        document.body.appendChild(scannerDiv);
+        html5QrScanner = new Html5Qrcode("qr-reader");
+        html5QrScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 },
+            (decodedText) => { tryUnlockWithAnyQR(); stopScanner(); scannerDiv.remove(); },
+            (err) => {});
+        document.getElementById("closeScanner").onclick = () => { stopScanner(); scannerDiv.remove(); };
+    }
+    function stopScanner() { if(html5QrScanner) { html5QrScanner.stop(); html5QrScanner = null; } }
+
+    function showPrintModal() {
+        const modal = document.getElementById("printModal");
+        const container = document.getElementById("qrPrintContainer");
+        container.innerHTML = "";
+        const dummyUrl = window.location.href.split('#')[0] + "#dummy";
+        for(let p=0;p<3;p++){
+            for(let t=1;t<=5;t++){
+                const div = document.createElement("div");
+                div.className = "qr-print-item";
+                div.innerHTML = `<h4>Часть ${p+1} · Задание ${t}</h4><div id="qr_${p}_${t}"></div><p style="font-size:0.7rem;">Спрячьте QR в месте, указанном в ответе</p>`;
+                container.appendChild(div);
+                setTimeout(() => {
+                    new QRCode(document.getElementById(`qr_${p}_${t}`), { text: dummyUrl, width: 180, height: 180, colorDark: "#000", colorLight: "#fff" });
+                }, 10);
+            }
+        }
+        modal.style.display = "block";
+    }
+
+    function openEditorModal() {
+        const container = document.getElementById("editorContainer");
+        container.innerHTML = "";
+        for(let p=0;p<3;p++) {
+            const partDiv = document.createElement("div");
+            partDiv.className = "editor-group";
+            partDiv.innerHTML = `<h3>Часть ${p+1}</h3>`;
+            for(let t=0;t<5;t++) {
+                const task = tasksData[p][t];
+                const itemDiv = document.createElement("div");
+                itemDiv.className = "editor-item";
+                itemDiv.innerHTML = `
+                    <label>Задание ${t+1} — Заголовок</label>
+                    <input type="text" class="edit-title-${p}-${t}" value="${escapeHtml(task.title)}">
+                    <label>Шифр</label>
+                    <textarea class="edit-riddle-${p}-${t}" rows="2">${escapeHtml(task.riddle)}</textarea>
+                    <label>Ответ</label>
+                    <input type="text" class="edit-answer-${p}-${t}" value="${escapeHtml(task.answer)}">
+                    <label>Подсказка</label>
+                    <textarea class="edit-hint-${p}-${t}" rows="2">${escapeHtml(task.hint)}</textarea>
+                `;
+                partDiv.appendChild(itemDiv);
+            }
+            container.appendChild(partDiv);
+        }
+        document.getElementById("editorModal").style.display = "block";
+        document.getElementById("saveEditorBtn").onclick = () => {
+            for(let p=0;p<3;p++){
+                for(let t=0;t<5;t++){
+                    const title = document.querySelector(`.edit-title-${p}-${t}`).value;
+                    const riddle = document.querySelector(`.edit-riddle-${p}-${t}`).value;
+                    const answer = document.querySelector(`.edit-answer-${p}-${t}`).value;
+                    const hint = document.querySelector(`.edit-hint-${p}-${t}`).value;
+                    tasksData[p][t] = { title, riddle, answer: answer.toLowerCase(), hint };
+                }
+            }
+            saveAll();
+            renderCurrentTask();
+            alert("Задания сохранены");
+            document.getElementById("editorModal").style.display = "none";
+        };
+    }
+
+    function updateTokenDisplay() { document.getElementById("tokenAmount").innerText = tokens; saveAll(); }
+    function addTokens(amt) { tokens += amt; updateTokenDisplay(); }
+    function spendToken() { if(tokens>=1) { tokens--; updateTokenDisplay(); return true; } return false; }
+
+    function openRiddleModal() {
+        if(currentRiddleIndex >= TOKEN_RIDDLES.length) { alert("Все загадки разгаданы!"); return; }
+        const r = TOKEN_RIDDLES[currentRiddleIndex];
+        document.getElementById("riddleQuestion").innerText = r.question;
+        document.getElementById("riddleAnswerInput").value = "";
+        document.getElementById("riddleFeedback").innerHTML = "";
+        document.getElementById("riddleModal").style.display = "block";
+        document.getElementById("submitRiddleBtn").onclick = () => {
+            const ans = document.getElementById("riddleAnswerInput").value.trim().toLowerCase();
+            if(ans === r.answer.toLowerCase()) {
+                addTokens(1);
+                document.getElementById("riddleFeedback").innerHTML = '<span class="correct">✅ Верно! +1 токен</span>';
+                currentRiddleIndex++;
+                setTimeout(() => document.getElementById("riddleModal").style.display = "none", 1500);
+            } else {
+                document.getElementById("riddleFeedback").innerHTML = '<span class="wrong">❌ Неверно</span>';
+            }
+        };
+    }
+    function openHintModal() {
+        if(tokens===0) { alert("Нет токенов. Решите загадку."); return; }
+        const hint = tasksData[currentPart][currentTask].hint;
+        document.getElementById("hintText").innerHTML = hint;
+        document.getElementById("hintModal").style.display = "block";
+        document.getElementById("confirmBuyHintBtn").onclick = () => {
+            if(spendToken()) { alert("Подсказка куплена!"); document.getElementById("hintModal").style.display = "none"; }
+            else alert("Не хватает токенов");
+        };
+    }
+
+    function showAnswersModal() {
+        let html = "<ul>";
+        for(let p=0;p<3;p++) {
+            html += `<li><strong>Часть ${p+1}</strong><ul>`;
+            for(let t=0;t<5;t++) html += `<li>Задание ${t+1}: ${tasksData[p][t].answer}</li>`;
+            html += `</ul></li>`;
+        }
+        html += "</ul>";
+        document.getElementById("answersList").innerHTML = html;
+        document.getElementById("answersModal").style.display = "block";
+    }
+
+    function toggleDevMode() {
+        if(!isOrganizer) { alert("Только организатор может включить режим разработчика."); return; }
+        devMode = !devMode;
+        const panel = document.getElementById("devPanel");
+        panel.classList.toggle("show", devMode);
+        renderCurrentTask();
+        updateNavButtons();
+    }
+
+    function escapeHtml(str) { return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+
+    // --- Управление ролями ---
+    function showRoleScreen() {
+        document.getElementById("roleScreen").style.display = "flex";
+        document.getElementById("mainInterface").style.display = "none";
+    }
+    function hideRoleScreen() {
+        document.getElementById("roleScreen").style.display = "none";
+        document.getElementById("mainInterface").style.display = "block";
+    }
+    function setRole(organizer) {
+        isOrganizer = organizer;
+        const orgDiv = document.getElementById("orgButtons");
+        const playerDiv = document.getElementById("playerButtons");
+        if(isOrganizer) {
+            orgDiv.style.display = "flex";
+            playerDiv.style.display = "none";
+            document.getElementById("devPanel").classList.remove("show");
+            devMode = false;
+        } else {
+            orgDiv.style.display = "none";
+            playerDiv.style.display = "flex";
+        }
+        renderCurrentTask();
+        updateNavButtons();
+    }
+    function chooseOrganizer() {
+        let pwd = prompt("Введите пароль организатора:");
+        if(pwd === "50") {
+            setRole(true);
+            hideRoleScreen();
+        } else { alert("Неверный пароль. Вы будете игроком."); setRole(false); hideRoleScreen(); }
+    }
+    function choosePlayer() {
+        setRole(false);
+        hideRoleScreen();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadAll();
+        // Привязка событий
+        document.getElementById("choosePlayerBtn").onclick = choosePlayer;
+        document.getElementById("chooseOrganizerBtn").onclick = chooseOrganizer;
+        document.getElementById("changeRoleBtn").onclick = () => { stopScanner(); showRoleScreen(); };
+        document.getElementById("prevBtn").onclick = () => changeTask(-1);
+        document.getElementById("nextBtn").onclick = () => changeTask(1);
+        document.getElementById("resetProgressBtn").onclick = resetProgress;
+        document.getElementById("editTasksBtn").onclick = openEditorModal;
+        document.getElementById("devModeBtn").onclick = toggleDevMode;
+        document.getElementById("handbookBtn").onclick = () => document.getElementById("handbookModal").style.display = "block";
+        document.getElementById("handbookBtnPlayer").onclick = () => document.getElementById("handbookModal").style.display = "block";
+        document.getElementById("printQrBtn").onclick = showPrintModal;
+        document.getElementById("startScannerBtn").onclick = startScanner;
+        document.getElementById("startScannerBtnPlayer").onclick = startScanner;
+        document.getElementById("exportSettingsBtn").onclick = exportSettings;
+        document.getElementById("importSettingsBtnPlayer").onclick = () => {
+            const input = document.createElement("input");
+            input.type = "file";
+            input.accept = "application/json";
+            input.onchange = e => { if(e.target.files[0]) importSettings(e.target.files[0]); };
+            input.click();
+        };
+        document.getElementById("applyStyleBtn").onclick = () => {
+            styleVars.cardBg = document.getElementById("cardBg").value;
+            styleVars.titleColor = document.getElementById("titleColor").value;
+            styleVars.riddleColor = document.getElementById("riddleColor").value;
+            styleVars.riddleBg = document.getElementById("riddleBg").value;
+            styleVars.btnColor = document.getElementById("btnColor").value;
+            applyStyles(); saveAll();
+        };
+        document.getElementById("showAnswersBtn").onclick = showAnswersModal;
+        document.getElementById("addTokensDevBtn").onclick = () => addTokens(10);
+        document.getElementById("resetTokensDevBtn").onclick = () => { tokens = 0; updateTokenDisplay(); };
+        document.getElementById("riddleForTokenBtn").onclick = openRiddleModal;
+        document.getElementById("buyHintBtn").onclick = openHintModal;
+        // Закрытие модалок
+        document.querySelectorAll(".close, .closeHandbook, .closePrint, .closeRiddle, .closeHint, .closeAnswers, .closeEditor, .closeCongrats").forEach(btn => {
+            btn.onclick = () => btn.closest(".modal").style.display = "none";
+        });
+        document.querySelectorAll(".tab").forEach(btn => btn.onclick = () => setPart(parseInt(btn.dataset.part)));
+        document.getElementById("closeCongratsBtn").onclick = () => document.getElementById("congratsModal").style.display = "none";
+        document.getElementById("playMusicBtn").onclick = () => document.getElementById("birthdayAudio").play();
+        showRoleScreen();
+    });
+</script>
+</body>
+</html>
